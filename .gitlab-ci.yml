@@ -1,0 +1,96 @@
+stages:
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  TTL_IMAGE: ttl.sh/backend-$CI_COMMIT_SHORT_SHA:1h
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  POSTGRES_DB: app_db
+  SECRET_KEY: test-secret-key-for-ci
+
+# Template base para todos los tests
+.test_template: &test_template
+  stage: test
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  before_script:
+    - docker build -f Dockerfile.test -t backend-test .
+    - docker network create test-network || true
+    - |
+      docker run -d --name postgres-test --network test-network \
+        -e POSTGRES_USER=$POSTGRES_USER \
+        -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD \
+        -e POSTGRES_DB=$POSTGRES_DB \
+        postgres:16-alpine
+    - sleep 10
+  script:
+    - |
+      docker run --rm --network test-network \
+        -e DATABASE_HOST=postgres-test \
+        -e DATABASE_USER=$POSTGRES_USER \
+        -e DATABASE_PASSWORD=$POSTGRES_PASSWORD \
+        -e DATABASE_NAME=$POSTGRES_DB \
+        -e SECRET_KEY=$SECRET_KEY \
+        backend-test pytest $TEST_PATH -v
+  after_script:
+    - docker stop postgres-test || true
+    - docker rm postgres-test || true
+    - docker network rm test-network || true
+
+# Tests para PRs (solo unit y functional)
+test:unit:mr:
+  <<: *test_template
+  variables:
+    TEST_PATH: tests/unit
+  only:
+    - merge_requests
+
+test:functional:mr:
+  <<: *test_template
+  variables:
+    TEST_PATH: tests/functional
+  only:
+    - merge_requests
+
+# Tests para main (todos: unit, functional e interface)
+test:unit:main:
+  <<: *test_template
+  variables:
+    TEST_PATH: tests/unit
+  only:
+    - main
+
+test:functional:main:
+  <<: *test_template
+  variables:
+    TEST_PATH: tests/functional
+  only:
+    - main
+
+test:interface:main:
+  <<: *test_template
+  variables:
+    TEST_PATH: tests/interface
+  only:
+    - main
+
+# Deploy a ttl.sh solo en main y después de que pasen todos los tests
+deploy:ttl:
+  stage: deploy
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  script:
+    - docker build -f Dockerfile -t $TTL_IMAGE .
+    - docker push $TTL_IMAGE
+    - echo "Image deployed to $TTL_IMAGE"
+  only:
+    - main
+  needs:
+    - test:unit:main
+    - test:functional:main
+    - test:interface:main
