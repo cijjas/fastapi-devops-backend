@@ -76,3 +76,6 @@ Thumbs.db
 # Project specific
 instance/
 .webassets-cache
+
+
+venv/

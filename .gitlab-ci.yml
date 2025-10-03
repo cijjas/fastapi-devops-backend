@@ -112,4 +112,4 @@ deploy:production:
     - test:functional:main
     - test:interface:main
     - build:image
-  when: on_success
+  when: manual  # Changed from on_success to manual
