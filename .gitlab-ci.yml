@@ -90,6 +90,9 @@ build:image:
 deploy:production:
   stage: deploy
   image: python:3.13-slim
+  tags:
+    - local
+    - deployment
   before_script:
     - apt-get update && apt-get install -y openssh-client ansible
     - pip install docker
@@ -99,7 +102,13 @@ deploy:production:
     - cd ansible
     - echo "[production]" > inventory.ini
     - echo "production_server ansible_host=$HOST_IP ansible_port=$HOST_PORT ansible_user=root ansible_ssh_private_key_file=/tmp/ssh_key" >> inventory.ini
+    - echo "" >> inventory.ini
+    - echo "[production:vars]" >> inventory.ini
+    - echo "ansible_python_interpreter=/usr/bin/python3" >> inventory.ini
   script:
+    - echo "Testing SSH connection..."
+    - ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p $HOST_PORT -i /tmp/ssh_key root@$HOST_IP "echo 'SSH connection successful'"
+    - echo "Running Ansible playbook..."
     - ansible-playbook -i inventory.ini playbook.yml -e "TTL_IMAGE=$TTL_IMAGE" -e "DB_HOST=$DB_HOST" -e "DB_PORT=$DB_PORT" -e "DB_USERNAME=$DB_USERNAME" -e "DB_PASSWORD=$DB_PASSWORD" -e "SECRET_KEY=$SECRET_KEY" -v
     - echo "=========================================="
     - echo "Deployment completed!"
