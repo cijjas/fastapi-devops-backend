@@ -35,20 +35,22 @@ def app():
         yield actual_app
 
 
+# Global flag to track if schema has been created
+_schema_created = False
+
 @pytest_asyncio.fixture(scope="function", autouse=True)
 async def setup_test_database():
-    """Create database schema for tests."""
+    """Create database schema once, then reuse for all tests."""
+    global _schema_created
     import models  # noqa: F401 - Import models to register them with SQLModel
     
-    # Create all tables
-    async with sessionmanager._engine.begin() as conn:
-        await conn.run_sync(SQLModel.metadata.create_all)
+    if not _schema_created:
+        # Create all tables only once
+        async with sessionmanager._engine.begin() as conn:
+            await conn.run_sync(SQLModel.metadata.create_all)
+        _schema_created = True
     
     yield
-    
-    # Clean up: drop all tables after tests
-    async with sessionmanager._engine.begin() as conn:
-        await conn.run_sync(SQLModel.metadata.drop_all)
 
 
 @pytest_asyncio.fixture
