@@ -23,11 +23,19 @@
         update_cache: yes
       when: ansible_os_family == "Debian"
 
-    - name: Ensure Docker service is running
+    - name: Start Docker service
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+      ignore_errors: yes
+
+    - name: Ensure Docker service is running (alternative)
       service:
         name: docker
         state: started
         enabled: yes
+      ignore_errors: yes
 
     - name: Stop and remove existing container
       docker_container:
