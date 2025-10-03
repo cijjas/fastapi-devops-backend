@@ -46,7 +46,6 @@ docker-compose.yml
 Thumbs.db
 
 # Project specific
-tests/
 README.md
 start.sh
 stop.sh
