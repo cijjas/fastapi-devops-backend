@@ -48,6 +48,12 @@ async def setup_test_database():
         # Create all tables only once
         async with sessionmanager._engine.begin() as conn:
             await conn.run_sync(SQLModel.metadata.create_all)
+        
+        # Create admin user for interface tests
+        from cruds.users import add_admin_user
+        async with sessionmanager.session() as db_session:
+            await add_admin_user(db_session)
+        
         _schema_created = True
     
     yield
