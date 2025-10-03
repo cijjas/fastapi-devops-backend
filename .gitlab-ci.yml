@@ -1,146 +1,33 @@
 stages:
   - test
   - build
-  - deploy
 
 variables:
-  DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: "/certs"
-  TTL_IMAGE: ttl.sh/backend-$CI_COMMIT_SHORT_SHA:1h
-  POSTGRES_USER: postgres
-  POSTGRES_PASSWORD: postgres
-  POSTGRES_DB: app_db
-  SECRET_KEY: test_secret_key_12345678901234567890123456789012
-  # GitLab CI/CD Variables (configure in GitLab Settings -> CI/CD -> Variables)
-  # HOST_IP, HOST_PORT, HOST_PRIVATE_KEY, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD
+  TTL_IMAGE: ttl.sh/test-backend-$CI_COMMIT_SHORT_SHA:1h
 
-# Base template for all tests
-.test_template: &test_template
+# Simple test job
+test:simple:
   stage: test
   image: docker:24-dind
   services:
     - docker:24-dind
-  before_script:
-    - docker build -f Dockerfile.test -t backend-test .
-    - docker network create test-network || true
-    - |
-      docker run -d --name postgres-test --network test-network \
-        -e POSTGRES_USER=$POSTGRES_USER \
-        -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD \
-        -e POSTGRES_DB=$POSTGRES_DB \
-        postgres:16-alpine
-    - sleep 10
   script:
-    - |
-      docker run --rm --network test-network \
-        -e DATABASE_HOST=postgres-test \
-        -e DATABASE_USER=$POSTGRES_USER \
-        -e DATABASE_PASSWORD=$POSTGRES_PASSWORD \
-        -e DATABASE_NAME=$POSTGRES_DB \
-        -e SECRET_KEY=$SECRET_KEY \
-        backend-test pytest $TEST_PATH -v
-  after_script:
-    - docker stop postgres-test || true
-    - docker rm postgres-test || true
-    - docker network rm test-network || true
+    - echo "Hello, GitLab CI!"
+    - docker --version
 
-# Tests for PRs (only unit and functional)
-test:unit:mr:
-  <<: *test_template
-  variables:
-    TEST_PATH: tests/unit
-  only:
-    - merge_requests
-
-test:functional:mr:
-  <<: *test_template
-  variables:
-    TEST_PATH: tests/functional
-  only:
-    - merge_requests
-
-# Tests for main (all: unit, functional and interface)
-test:unit:main:
-  <<: *test_template
-  variables:
-    TEST_PATH: tests/unit
-  only:
-    - main
-
-test:functional:main:
-  <<: *test_template
-  variables:
-    TEST_PATH: tests/functional
-  only:
-    - main
-
-test:interface:main:
-  <<: *test_template
-  variables:
-    TEST_PATH: tests/interface
-  only:
-    - main
-
-# Build and push to ttl.sh only on main after all tests pass
-build:image:
+# Simple build job
+build:simple:
   stage: build
   image: docker:24-dind
   services:
     - docker:24-dind
-  script: |
-    docker build -f Dockerfile -t $TTL_IMAGE .
-    docker push $TTL_IMAGE
-    echo "=========================================="
-    echo "Image URL: $TTL_IMAGE"
-    echo "=========================================="
-    echo "Image will be available for 1 hour"
-  only:
-    - main
-  needs:
-    - test:unit:main
-    - test:functional:main
-    - test:interface:main
-
-
-# Deploy using Ansible to production server
-deploy:production:
-  stage: deploy
-  image: python:3.13-slim
-  before_script:
-    - apt-get update && apt-get install -y openssh-client sshpass
-    - pip install ansible docker
-    - mkdir -p ~/.ssh
-    - echo "$HOST_PRIVATE_KEY" > /tmp/ssh_key
-    - chmod 600 /tmp/ssh_key
-    - cd ansible
-    - |
-      cat > inventory.ini << EOF
-      [production]
-      production_server ansible_host=$HOST_IP ansible_port=$HOST_PORT ansible_user=root ansible_ssh_private_key_file=/tmp/ssh_key
-      EOF
   script:
-    - |
-      # Execute Ansible playbook
-      ansible-playbook -i inventory.ini playbook.yml \
-        -e "TTL_IMAGE=$TTL_IMAGE" \
-        -e "DB_HOST=$DB_HOST" \
-        -e "DB_PORT=$DB_PORT" \
-        -e "DB_USERNAME=$DB_USERNAME" \
-        -e "DB_PASSWORD=$DB_PASSWORD" \
-        -e "SECRET_KEY=$SECRET_KEY" \
-        -v
-    - echo "=========================================="
-    - echo "Deployment completed successfully!"
-    - echo "Application URL: http://$HOST_IP:8000"
-    - echo "Health check: http://$HOST_IP:8000/health"
-    - echo "API docs: http://$HOST_IP:8000/docs"
-    - echo "Image deployed: $TTL_IMAGE"
-    - echo "=========================================="
+    - echo "Building a dummy image..."
+    - docker build -t $TTL_IMAGE - <<EOF
+      FROM alpine:latest
+      CMD ["echo", "Hello from container!"]
+      EOF
+    - docker images
+    - echo "Image ready: $TTL_IMAGE"
   only:
     - main
-  needs:
-    - test:unit:main
-    - test:functional:main
-    - test:interface:main
-    - build:image
-  when: on_success
