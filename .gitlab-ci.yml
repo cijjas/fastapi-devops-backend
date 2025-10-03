@@ -11,10 +11,10 @@ variables:
   POSTGRES_PASSWORD: postgres
   POSTGRES_DB: app_db
   SECRET_KEY: test_secret_key_12345678901234567890123456789012
-  # GitLab CI/CD Variables (configure in GitLab Settings → CI/CD → Variables)
+  # GitLab CI/CD Variables (configure in GitLab Settings -> CI/CD -> Variables)
   # HOST_IP, HOST_PORT, HOST_PRIVATE_KEY, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD
 
-# Template base para todos los tests
+# Base template for all tests
 .test_template: &test_template
   stage: test
   image: docker:24-dind
@@ -44,7 +44,7 @@ variables:
     - docker rm postgres-test || true
     - docker network rm test-network || true
 
-# Tests para PRs (solo unit y functional)
+# Tests for PRs (only unit and functional)
 test:unit:mr:
   <<: *test_template
   variables:
@@ -59,7 +59,7 @@ test:functional:mr:
   only:
     - merge_requests
 
-# Tests para main (todos: unit, functional e interface)
+# Tests for main (all: unit, functional and interface)
 test:unit:main:
   <<: *test_template
   variables:
@@ -81,7 +81,7 @@ test:interface:main:
   only:
     - main
 
-# Build y push a ttl.sh solo en main y después de que pasen todos los tests
+# Build and push to ttl.sh only on main after all tests pass
 build:image:
   stage: build
   image: docker:24-dind
@@ -101,7 +101,7 @@ build:image:
     - test:functional:main
     - test:interface:main
 
-# Deploy usando Ansible al servidor de producción
+# Deploy using Ansible to production server
 deploy:production:
   stage: deploy
   image: python:3.13-slim
@@ -119,7 +119,7 @@ deploy:production:
       EOF
   script:
     - |
-      # Ejecutar playbook de Ansible
+      # Execute Ansible playbook
       ansible-playbook -i inventory.ini playbook.yml \
         -e "TTL_IMAGE=$TTL_IMAGE" \
         -e "DB_HOST=$DB_HOST" \
