@@ -106,16 +106,11 @@ deploy:production:
   stage: deploy
   image: python:3.13-slim
   before_script:
-    # Instalar Ansible y dependencias
     - apt-get update && apt-get install -y openssh-client sshpass
     - pip install ansible docker
-    
-    # Configurar SSH key from GitLab secret
     - mkdir -p ~/.ssh
     - echo "$HOST_PRIVATE_KEY" > /tmp/ssh_key
     - chmod 600 /tmp/ssh_key
-    
-    # Preparar inventario de Ansible con las variables del pipeline
     - cd ansible
     - |
       cat > inventory.ini << EOF
@@ -123,8 +118,8 @@ deploy:production:
       production_server ansible_host=$HOST_IP ansible_port=$HOST_PORT ansible_user=root ansible_ssh_private_key_file=/tmp/ssh_key
       EOF
   script:
-    # Ejecutar playbook de Ansible
     - |
+      # Ejecutar playbook de Ansible
       ansible-playbook -i inventory.ini playbook.yml \
         -e "TTL_IMAGE=$TTL_IMAGE" \
         -e "DB_HOST=$DB_HOST" \
