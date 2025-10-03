@@ -7,10 +7,11 @@ variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
   TTL_IMAGE: ttl.sh/backend-$CI_COMMIT_SHORT_SHA:1h
-  POSTGRES_USER: postgres
-  POSTGRES_PASSWORD: postgres
-  POSTGRES_DB: app_db
-  SECRET_KEY: test_secret_key_12345678901234567890123456789012
+  # Test-only variables (not used in production)
+  TEST_POSTGRES_USER: postgres
+  TEST_POSTGRES_PASSWORD: postgres
+  TEST_POSTGRES_DB: app_db
+  TEST_SECRET_KEY: test_secret_key_12345678901234567890123456789012
 
 # Base template for all tests
 .test_template:
@@ -21,10 +22,10 @@ variables:
   before_script:
     - docker build -f Dockerfile.test -t backend-test .
     - docker network create test-network || true
-    - docker run -d --name postgres-test --network test-network -e POSTGRES_USER=$POSTGRES_USER -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD -e POSTGRES_DB=$POSTGRES_DB postgres:16-alpine
+    - docker run -d --name postgres-test --network test-network -e POSTGRES_USER=$TEST_POSTGRES_USER -e POSTGRES_PASSWORD=$TEST_POSTGRES_PASSWORD -e POSTGRES_DB=$TEST_POSTGRES_DB postgres:16-alpine
     - sleep 10
   script:
-    - docker run --rm --network test-network -e DATABASE_HOST=postgres-test -e DATABASE_USER=$POSTGRES_USER -e DATABASE_PASSWORD=$POSTGRES_PASSWORD -e DATABASE_NAME=$POSTGRES_DB -e SECRET_KEY=$SECRET_KEY backend-test pytest $TEST_PATH -v
+    - docker run --rm --network test-network -e DATABASE_HOST=postgres-test -e DATABASE_USER=$TEST_POSTGRES_USER -e DATABASE_PASSWORD=$TEST_POSTGRES_PASSWORD -e DATABASE_NAME=$TEST_POSTGRES_DB -e SECRET_KEY=$TEST_SECRET_KEY backend-test pytest $TEST_PATH -v
   after_script:
     - docker stop postgres-test || true
     - docker rm postgres-test || true

@@ -66,16 +66,27 @@ The deployment process:
 
 ## 📋 Environment Variables
 
+**⚠️ IMPORTANT: All variables below MUST be configured as GitLab CI/CD Variables (Settings → CI/CD → Variables)**
+
+**DO NOT hardcode these values in the pipeline!**
+
 Required variables for deployment:
 
-- `HOST_IP`: Production server IP
-- `HOST_PORT`: SSH port
-- `HOST_PRIVATE_KEY`: SSH private key
-- `DB_HOST`: Database host
-- `DB_PORT`: Database port
+### Server Configuration
+- `HOST_IP`: Production server IP address
+- `HOST_PORT`: SSH port (usually 22)
+- `HOST_PRIVATE_KEY`: SSH private key for server access
+
+### Database Configuration
+- `DB_HOST`: Database host (e.g., postgres-prod or external DB)
+- `DB_PORT`: Database port (default: 5432)
 - `DB_USERNAME`: Database username
 - `DB_PASSWORD`: Database password
-- `SECRET_KEY`: Application secret key
+
+### Application Configuration
+- `SECRET_KEY`: Application secret key for JWT tokens (min 32 characters)
+
+**Note:** Test variables (TEST_POSTGRES_USER, etc.) are hardcoded in the pipeline and are safe since they're only used in ephemeral test containers.
 
 ## 🔧 Local Testing Server
 
