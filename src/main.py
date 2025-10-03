@@ -62,4 +62,4 @@ app.include_router(auth_router)
 
 @app.get("/")
 async def root():
-    return {"message": "Welcome to FastAPI application - Updated by professor test"}
+    return {"message": "Welcome to FastAPI application - test update 1"}

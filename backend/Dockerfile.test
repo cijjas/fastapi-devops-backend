@@ -1,0 +1,22 @@
+# Testing Dockerfile
+FROM python:3.13-slim
+
+# working directory
+WORKDIR /app
+
+# Install uv
+RUN pip install uv
+
+# Copy dependency files
+COPY pyproject.toml ./
+
+# Install dependencies
+RUN uv pip install --system -e .
+RUN uv pip install --system --group dev
+
+# Copy application code and tests
+COPY src/ ./src/
+COPY tests/ ./tests/
+
+CMD ["pytest"]
+
