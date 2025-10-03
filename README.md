@@ -4,7 +4,7 @@
 
 This project implements a complete CI/CD pipeline for a FastAPI backend application using GitLab, Docker, and Ansible.
 
-**✅ Deployment Status: FULLY FUNCTIONAL** 🚀
+**✅ Deployment Status: FULLY FUNCTIONAL** 
 
 ## 🏗️ Architecture
 
