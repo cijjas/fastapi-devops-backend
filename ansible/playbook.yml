@@ -1,18 +1,19 @@
 ---
 - name: Deploy Backend Application to Production
-  hosts: production
+  hosts: production_server
   become: yes
   vars:
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
     app_name: backend
     container_name: backend-app
-    image_name: "{{ lookup('env', 'TTL_IMAGE') }}"
+    image_name: "{{ TTL_IMAGE }}"
     app_port: 8000
-    db_host: "{{ lookup('env', 'DB_HOST') }}"
-    db_port: "{{ lookup('env', 'DB_PORT') }}"
-    db_username: "{{ lookup('env', 'DB_USERNAME') }}"
-    db_password: "{{ lookup('env', 'DB_PASSWORD') }}"
+    db_host: "{{ DB_HOST }}"
+    db_port: "{{ DB_PORT }}"
+    db_username: "{{ DB_USERNAME }}"
+    db_password: "{{ DB_PASSWORD }}"
     db_name: "app_db"
-    secret_key: "{{ lookup('env', 'SECRET_KEY') | default('production-secret-key-change-me') }}"
+    secret_key: "{{ SECRET_KEY | default('production-secret-key-change-me') }}"
     
   tasks:
     - name: Ensure Docker is installed
@@ -45,6 +46,10 @@
         name: "{{ image_name }}"
         source: pull
         force_source: yes
+      register: pull_result
+      retries: 3
+      delay: 10
+      until: pull_result is succeeded
 
     - name: Create .env file on the server
       copy:
@@ -101,9 +106,10 @@
       uri:
         url: "http://localhost:{{ app_port }}/health"
         status_code: 200
+        timeout: 10
       register: result
       until: result.status == 200
-      retries: 10
+      retries: 15
       delay: 5
       ignore_errors: yes
 
