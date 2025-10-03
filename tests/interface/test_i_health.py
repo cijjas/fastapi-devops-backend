@@ -17,4 +17,4 @@ async def test_health_endpoint_http(base_url, test_client: AsyncClient):
 
     # Assert response status code and content
     assert response.status_code == 200
-    assert response.json() == {"status": "healthy"}
+    assert response.json() == {"status": "healthy", "version": "1.0.0", "test-1": True}
