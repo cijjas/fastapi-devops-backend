@@ -7,6 +7,7 @@ import pytest
 import pytest_asyncio
 from dotenv import load_dotenv
 from httpx import ASGITransport, AsyncClient
+from sqlmodel import SQLModel
 
 from cruds.users import add_user, delete_user_by_id
 from database import get_db_session, sessionmanager
@@ -32,6 +33,22 @@ def test_settings() -> Generator[Settings, None, None]:
 def app():
     with ExitStack():
         yield actual_app
+
+
+@pytest_asyncio.fixture(scope="function", autouse=True)
+async def setup_test_database():
+    """Create database schema for tests."""
+    import models  # noqa: F401 - Import models to register them with SQLModel
+    
+    # Create all tables
+    async with sessionmanager._engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+    
+    yield
+    
+    # Clean up: drop all tables after tests
+    async with sessionmanager._engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.drop_all)
 
 
 @pytest_asyncio.fixture
