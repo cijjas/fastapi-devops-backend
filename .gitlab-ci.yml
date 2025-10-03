@@ -1,33 +1,7 @@
 stages:
   - test
-  - build
 
-variables:
-  TTL_IMAGE: ttl.sh/test-backend-$CI_COMMIT_SHORT_SHA:1h
-
-# Simple test job
-test:simple:
+simple_echo:
   stage: test
-  image: docker:24-dind
-  services:
-    - docker:24-dind
   script:
-    - echo "Hello, GitLab CI!"
-    - docker --version
-
-# Simple build job
-build:simple:
-  stage: build
-  image: docker:24-dind
-  services:
-    - docker:24-dind
-  script:
-    - echo "Building a dummy image..."
-    - docker build -t $TTL_IMAGE - <<EOF
-      FROM alpine:latest
-      CMD ["echo", "Hello from container!"]
-      EOF
-    - docker images
-    - echo "Image ready: $TTL_IMAGE"
-  only:
-    - main
+    - echo "Hello, GitLab CI/CD is working!"
