@@ -90,6 +90,21 @@ For local deployment testing:
 ./cleanup-test-server.sh
 ```
 
+### GitLab Runner Setup
+
+To run deployments locally, you need to configure a GitLab Runner:
+
+```bash
+# Install GitLab Runner (macOS)
+brew install gitlab-runner
+
+# Register runner
+gitlab-runner register
+
+# Start runner
+gitlab-runner run
+```
+
 ## 📊 Health Check
 
 The application exposes a health check endpoint:
