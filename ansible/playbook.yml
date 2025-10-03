@@ -1,0 +1,113 @@
+---
+- name: Deploy Backend Application to Production
+  hosts: production
+  become: yes
+  vars:
+    app_name: backend
+    container_name: backend-app
+    image_name: "{{ lookup('env', 'TTL_IMAGE') }}"
+    app_port: 8000
+    db_host: "{{ lookup('env', 'DB_HOST') }}"
+    db_port: "{{ lookup('env', 'DB_PORT') }}"
+    db_username: "{{ lookup('env', 'DB_USERNAME') }}"
+    db_password: "{{ lookup('env', 'DB_PASSWORD') }}"
+    db_name: "app_db"
+    secret_key: "{{ lookup('env', 'SECRET_KEY') | default('production-secret-key-change-me') }}"
+    
+  tasks:
+    - name: Ensure Docker is installed
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Ensure Docker service is running
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Stop and remove existing container
+      docker_container:
+        name: "{{ container_name }}"
+        state: absent
+      ignore_errors: yes
+
+    - name: Remove old container image
+      docker_image:
+        name: "{{ container_name }}"
+        state: absent
+      ignore_errors: yes
+
+    - name: Pull the new Docker image
+      docker_image:
+        name: "{{ image_name }}"
+        source: pull
+        force_source: yes
+
+    - name: Create .env file on the server
+      copy:
+        content: |
+          # Database Settings
+          DATABASE_HOST={{ db_host }}
+          DATABASE_PORT={{ db_port }}
+          DATABASE_USER={{ db_username }}
+          DATABASE_PASSWORD={{ db_password }}
+          DATABASE_NAME={{ db_name }}
+          
+          # Server Settings
+          HOST=0.0.0.0
+          PORT={{ app_port }}
+          
+          # Auth Settings
+          SECRET_KEY={{ secret_key }}
+          ALGORITHM=HS256
+          ACCESS_TOKEN_EXPIRE_MINUTES=30
+          REFRESH_TOKEN_EXPIRE_MINUTES=1440
+          
+          # API Settings
+          API_V1_STR=/api/v1
+          PROJECT_NAME=FastAPI Application
+          LOG_LEVEL=INFO
+          
+          # CORS Settings
+          CORS_ORIGINS=["*"]
+          CORS_CREDENTIALS=True
+          CORS_METHODS=["*"]
+          CORS_HEADERS=["*"]
+        dest: /tmp/backend.env
+        mode: '0600'
+
+    - name: Run the new Docker container
+      docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_name }}"
+        state: started
+        restart_policy: always
+        detach: yes
+        ports:
+          - "{{ app_port }}:8000"
+        env_file: /tmp/backend.env
+        env:
+          DATABASE_HOST: "{{ db_host }}"
+          DATABASE_PORT: "{{ db_port }}"
+          DATABASE_USER: "{{ db_username }}"
+          DATABASE_PASSWORD: "{{ db_password }}"
+          DATABASE_NAME: "{{ db_name }}"
+          SECRET_KEY: "{{ secret_key }}"
+
+    - name: Wait for application to be healthy
+      uri:
+        url: "http://localhost:{{ app_port }}/health"
+        status_code: 200
+      register: result
+      until: result.status == 200
+      retries: 10
+      delay: 5
+      ignore_errors: yes
+
+    - name: Display deployment status
+      debug:
+        msg: "Application deployed successfully at http://{{ ansible_host }}:{{ app_port }}"
+
