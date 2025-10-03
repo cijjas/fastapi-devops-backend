@@ -58,25 +58,26 @@
       ignore_errors: yes
 
     - name: Create Docker network for application
-      docker_network:
-        name: app-network
-        state: present
+      shell: docker network create app-network || true
       ignore_errors: yes
 
+    - name: Check if PostgreSQL container exists
+      shell: docker ps -a --filter name=postgres-prod --format "{{.Names}}"
+      register: postgres_exists
+      ignore_errors: yes
+    
     - name: Run PostgreSQL container
-      docker_container:
-        name: postgres-prod
-        image: postgres:16-alpine
-        state: started
-        restart_policy: always
-        ports:
-          - "5432:5432"
-        env:
-          POSTGRES_USER: "{{ db_username }}"
-          POSTGRES_PASSWORD: "{{ db_password }}"
-          POSTGRES_DB: "{{ db_name }}"
-        networks:
-          - app-network
+      shell: |
+        docker run -d \
+          --name postgres-prod \
+          --network app-network \
+          --restart always \
+          -p 5432:5432 \
+          -e POSTGRES_USER={{ db_username }} \
+          -e POSTGRES_PASSWORD={{ db_password }} \
+          -e POSTGRES_DB={{ db_name }} \
+          postgres:16-alpine
+      when: postgres_exists.stdout != "postgres-prod"
       ignore_errors: yes
 
     - name: Wait for PostgreSQL to be ready
@@ -86,27 +87,18 @@
         timeout: 30
       ignore_errors: yes
 
-    - name: Stop and remove existing container
-      docker_container:
-        name: "{{ container_name }}"
-        state: absent
-      ignore_errors: yes
-
-    - name: Remove old container image
-      docker_image:
-        name: "{{ container_name }}"
-        state: absent
+    - name: Stop and remove existing backend container
+      shell: |
+        docker stop {{ container_name }} || true
+        docker rm {{ container_name }} || true
       ignore_errors: yes
 
     - name: Pull the new Docker image
-      docker_image:
-        name: "{{ image_name }}"
-        source: pull
-        force_source: yes
+      shell: docker pull {{ image_name }}
       register: pull_result
       retries: 3
       delay: 10
-      until: pull_result is succeeded
+      until: pull_result.rc == 0
 
     - name: Create .env file on the server
       copy:
@@ -141,25 +133,26 @@
         dest: /tmp/backend.env
         mode: '0600'
 
-    - name: Run the new Docker container
-      docker_container:
-        name: "{{ container_name }}"
-        image: "{{ image_name }}"
-        state: started
-        restart_policy: always
-        detach: yes
-        ports:
-          - "{{ app_port }}:8000"
-        env_file: /tmp/backend.env
-        env:
-          DATABASE_HOST: "postgres-prod"
-          DATABASE_PORT: "{{ db_port }}"
-          DATABASE_USER: "{{ db_username }}"
-          DATABASE_PASSWORD: "{{ db_password }}"
-          DATABASE_NAME: "{{ db_name }}"
-          SECRET_KEY: "{{ secret_key }}"
-        networks:
-          - app-network
+    - name: Run the new Docker container with docker run
+      shell: |
+        docker run -d \
+          --name {{ container_name }} \
+          --network app-network \
+          --restart always \
+          -p {{ app_port }}:8000 \
+          -e DATABASE_HOST=postgres-prod \
+          -e DATABASE_PORT={{ db_port }} \
+          -e DATABASE_USER={{ db_username }} \
+          -e DATABASE_PASSWORD={{ db_password }} \
+          -e DATABASE_NAME={{ db_name }} \
+          -e SECRET_KEY={{ secret_key }} \
+          -e HOST=0.0.0.0 \
+          -e PORT=8000 \
+          -e ALGORITHM=HS256 \
+          -e ACCESS_TOKEN_EXPIRE_MINUTES=30 \
+          -e REFRESH_TOKEN_EXPIRE_MINUTES=1440 \
+          {{ image_name }}
+      register: docker_run_result
 
     - name: Wait for application to be healthy
       uri:
