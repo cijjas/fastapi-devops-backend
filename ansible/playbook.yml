@@ -16,6 +16,15 @@
     secret_key: "{{ SECRET_KEY | default('production-secret-key-change-me') }}"
     
   tasks:
+    - name: Install Python dependencies for Ansible Docker modules
+      apt:
+        name:
+          - python3-requests
+          - python3-docker
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
     - name: Ensure Docker is installed
       apt:
         name: docker.io
@@ -23,18 +32,16 @@
         update_cache: yes
       when: ansible_os_family == "Debian"
 
-    - name: Start Docker service
-      systemd:
-        name: docker
-        state: started
-        enabled: yes
+    - name: Start Docker daemon
+      shell: dockerd &
       ignore_errors: yes
+      async: 10
+      poll: 0
 
-    - name: Ensure Docker service is running (alternative)
-      service:
-        name: docker
-        state: started
-        enabled: yes
+    - name: Wait for Docker daemon to start
+      wait_for:
+        path: /var/run/docker.sock
+        timeout: 30
       ignore_errors: yes
 
     - name: Stop and remove existing container
