@@ -62,7 +62,7 @@
       ignore_errors: yes
 
     - name: Check if PostgreSQL container exists
-      shell: docker ps -a --filter name=postgres-prod --format "{{.Names}}"
+      shell: docker ps -a --filter name=postgres-prod --format "{% raw %}{{.Names}}{% endraw %}"
       register: postgres_exists
       ignore_errors: yes
     
