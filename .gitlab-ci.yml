@@ -87,19 +87,20 @@ build:image:
   image: docker:24-dind
   services:
     - docker:24-dind
-  script:
-    - docker build -f Dockerfile -t $TTL_IMAGE .
-    - docker push $TTL_IMAGE
-    - echo "=========================================="
-    - echo "Image URL: $TTL_IMAGE"
-    - echo "=========================================="
-    - echo "Image will be available for 1 hour"
+  script: |
+    docker build -f Dockerfile -t $TTL_IMAGE .
+    docker push $TTL_IMAGE
+    echo "=========================================="
+    echo "Image URL: $TTL_IMAGE"
+    echo "=========================================="
+    echo "Image will be available for 1 hour"
   only:
     - main
   needs:
     - test:unit:main
     - test:functional:main
     - test:interface:main
+
 
 # Deploy using Ansible to production server
 deploy:production:
