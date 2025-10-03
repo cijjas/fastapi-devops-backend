@@ -44,6 +44,35 @@
         timeout: 30
       ignore_errors: yes
 
+    - name: Create Docker network for application
+      docker_network:
+        name: app-network
+        state: present
+      ignore_errors: yes
+
+    - name: Run PostgreSQL container
+      docker_container:
+        name: postgres-prod
+        image: postgres:16-alpine
+        state: started
+        restart_policy: always
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_USER: "{{ db_username }}"
+          POSTGRES_PASSWORD: "{{ db_password }}"
+          POSTGRES_DB: "{{ db_name }}"
+        networks:
+          - app-network
+      ignore_errors: yes
+
+    - name: Wait for PostgreSQL to be ready
+      wait_for:
+        port: 5432
+        host: localhost
+        timeout: 30
+      ignore_errors: yes
+
     - name: Stop and remove existing container
       docker_container:
         name: "{{ container_name }}"
@@ -110,12 +139,14 @@
           - "{{ app_port }}:8000"
         env_file: /tmp/backend.env
         env:
-          DATABASE_HOST: "{{ db_host }}"
+          DATABASE_HOST: "postgres-prod"
           DATABASE_PORT: "{{ db_port }}"
           DATABASE_USER: "{{ db_username }}"
           DATABASE_PASSWORD: "{{ db_password }}"
           DATABASE_NAME: "{{ db_name }}"
           SECRET_KEY: "{{ secret_key }}"
+        networks:
+          - app-network
 
     - name: Wait for application to be healthy
       uri:
