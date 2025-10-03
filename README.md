@@ -68,10 +68,13 @@ Go to: `Settings → CI/CD → Variables` and add:
 
 | Variable | Description | Type | Example |
 |----------|-------------|------|---------|
-| `SSH_PRIVATE_KEY` | Private SSH key for server access | Protected + Masked | (key content) |
-| `SSH_HOST` | Server IP address | Protected | `192.168.1.100` |
-| `SSH_USER` | SSH username | Protected | `ubuntu` |
-| `SSH_PORT` | SSH port (optional) | Protected | `22` |
+| `HOST_PRIVATE_KEY` | Private SSH key for server access | Protected + Masked | (key content) |
+| `HOST_IP` | Server IP address | Protected | `192.168.1.100` |
+| `HOST_PORT` | SSH port | Protected | `22` |
+| `DB_HOST` | Database host | Protected | `your-db-host` |
+| `DB_PORT` | Database port | Protected | `5432` |
+| `DB_USERNAME` | Database username | Protected + Masked | `postgres` |
+| `DB_PASSWORD` | Database password | Protected + Masked | `your-db-password` |
 
 ### How to Generate SSH Keys
 
@@ -84,7 +87,7 @@ ssh-copy-id -i ~/.ssh/gitlab_deploy_key.pub user@server-ip
 
 # Add the PRIVATE key to GitLab CI/CD variables
 cat ~/.ssh/gitlab_deploy_key
-# Copy the entire output (including BEGIN and END lines) to SSH_PRIVATE_KEY variable
+# Copy the entire output (including BEGIN and END lines) to HOST_PRIVATE_KEY variable
 ```
 
 ## Server Setup for Deployment
@@ -205,7 +208,7 @@ pytest --cov=src tests/
 - Verify PostgreSQL container starts properly (check logs)
 
 ### SSH deployment fails
-- Verify SSH_PRIVATE_KEY variable is set correctly (includes BEGIN/END lines)
+- Verify HOST_PRIVATE_KEY variable is set correctly (includes BEGIN/END lines)
 - Check server firewall allows SSH connections
 - Ensure the public key is in `~/.ssh/authorized_keys` on the server
 
@@ -220,11 +223,11 @@ This repository is ready for evaluation:
 
 1. ✅ Repository is **public**
 2. ✅ Fork the repository
-3. ✅ Configure the 4 SSH variables for deployment
-4. ✅ Set up a deployment server with the repository cloned
+3. ✅ Configure the 7 required CI/CD variables (HOST_IP, HOST_PORT, HOST_PRIVATE_KEY, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD)
+4. ✅ Set up a deployment server (Ubuntu with Docker and SSH access)
 5. ✅ Create a PR with backend changes → tests will run
 6. ✅ Merge the PR → all tests + deployment will execute
-7. ✅ Application will be available at `http://<SSH_HOST>:8000`
+7. ✅ Application will be available at `http://<HOST_IP>:8000`
 
 ## License
 
