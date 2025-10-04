@@ -26,13 +26,6 @@
         update_cache: yes
       when: ansible_os_family == "Debian"
     
-    - name: Upgrade pip to latest version
-      pip:
-        name: pip
-        state: latest
-        executable: pip3
-        extra_args: --break-system-packages
-    
     - name: Install Docker Python library via pip (force upgrade)
       pip:
         name: docker>=7.0.0
