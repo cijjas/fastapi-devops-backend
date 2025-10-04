@@ -132,26 +132,28 @@ Go to **Settings → CI/CD → Variables** and add these **7 secrets**:
 Your server must have:
 - Ubuntu 22.04 (or similar)
 - Docker installed and running
-- SSH access configured
+- SSH access configured (ubuntu user with sudo)
 - Port 8000 open for the application
 
 ```bash
-# SSH to your server
-ssh root@YOUR_SERVER_IP
+# SSH to your server (AWS EC2 uses ubuntu user)
+ssh -i your-key.pem ubuntu@YOUR_SERVER_IP
 
 # Install Docker
-apt update && apt install -y docker.io
-systemctl start docker
-systemctl enable docker
+sudo apt update && sudo apt install -y docker.io
+sudo systemctl start docker
+sudo systemctl enable docker
 
 # Verify Docker is working
-docker ps
+sudo docker ps
 
-# Configure SSH key
+# Configure SSH key for ubuntu user
 mkdir -p ~/.ssh
 echo "YOUR_PUBLIC_KEY" >> ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 ```
+
+**Note for AWS EC2:** The deployment uses the `ubuntu` user with sudo privileges (not root). Ansible will automatically use sudo (`become: yes`) to run privileged commands.
 
 ### 4. Test PR Workflow
 
