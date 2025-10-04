@@ -31,13 +31,14 @@
         name: pip
         state: latest
         executable: pip3
+        extra_args: --break-system-packages
     
     - name: Install Docker Python library via pip (force upgrade)
       pip:
         name: docker>=7.0.0
         state: latest
         executable: pip3
-        extra_args: --upgrade --force-reinstall
+        extra_args: --upgrade --force-reinstall --break-system-packages
 
     - name: Ensure Docker is installed
       apt:
