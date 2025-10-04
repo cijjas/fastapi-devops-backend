@@ -91,9 +91,6 @@ build:image:
 deploy:production:
   stage: deploy
   image: python:3.13-slim
-  tags:
-    - local
-    - deployment
   before_script:
     - apt-get update && apt-get install -y openssh-client ansible
     - pip install docker
@@ -110,7 +107,7 @@ deploy:production:
     - echo "Testing SSH connection..."
     - ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p $HOST_PORT -i /tmp/ssh_key root@$HOST_IP "echo 'SSH connection successful'"
     - echo "Running Ansible playbook..."
-    - ansible-playbook -i inventory.ini playbook.yml -e "TTL_IMAGE=$TTL_IMAGE" -e "DB_HOST=$DB_HOST" -e "DB_PORT=$DB_PORT" -e "DB_USERNAME=$DB_USERNAME" -e "DB_PASSWORD=$DB_PASSWORD" -e "SECRET_KEY=$SECRET_KEY" -v
+    - ansible-playbook -i inventory.ini playbook.yml -e "TTL_IMAGE=$TTL_IMAGE" -e "DB_HOST=$DB_HOST" -e "DB_PORT=$DB_PORT" -e "DB_USERNAME=$DB_USERNAME" -e "DB_PASSWORD=$DB_PASSWORD" -v
     - echo "=========================================="
     - echo "Deployment completed!"
     - echo "App URL:" http://$HOST_IP:8000

@@ -13,7 +13,8 @@
     db_username: "{{ DB_USERNAME }}"
     db_password: "{{ DB_PASSWORD }}"
     db_name: "app_db"
-    secret_key: "{{ SECRET_KEY | default('production-secret-key-change-me') }}"
+    # Auto-generated secret key - no manual configuration needed
+    secret_key: "auto-generated-secret-key-{{ ansible_date_time.epoch }}-{{ 999999999 | random }}"
     
   tasks:
     - name: Install Python dependencies for Ansible Docker modules
@@ -62,14 +63,14 @@
       ignore_errors: yes
 
     - name: Check if PostgreSQL container exists
-      shell: docker ps -a --filter name=postgres-prod --format "{% raw %}{{.Names}}{% endraw %}"
+      shell: docker ps -a --filter name={{ db_host }} --format "{% raw %}{{.Names}}{% endraw %}"
       register: postgres_exists
       ignore_errors: yes
     
     - name: Run PostgreSQL container
       shell: |
         docker run -d \
-          --name postgres-prod \
+          --name {{ db_host }} \
           --network app-network \
           --restart always \
           -p 5432:5432 \
@@ -77,7 +78,7 @@
           -e POSTGRES_PASSWORD={{ db_password }} \
           -e POSTGRES_DB={{ db_name }} \
           postgres:16-alpine
-      when: postgres_exists.stdout != "postgres-prod"
+      when: postgres_exists.stdout != "{{ db_host }}"
       ignore_errors: yes
 
     - name: Wait for PostgreSQL to be ready
@@ -140,7 +141,7 @@
           --network app-network \
           --restart always \
           -p {{ app_port }}:8000 \
-          -e DATABASE_HOST=postgres-prod \
+          -e DATABASE_HOST={{ db_host }} \
           -e DATABASE_PORT={{ db_port }} \
           -e DATABASE_USER={{ db_username }} \
           -e DATABASE_PASSWORD={{ db_password }} \
